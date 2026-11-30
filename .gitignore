@@ -57,3 +57,7 @@ desktop.ini
 npm-debug.log*
 settings.json
 settings.json.pre-v2.bak
+
+# Model files (large binary)
+hand_landmarker.task
+*.task
