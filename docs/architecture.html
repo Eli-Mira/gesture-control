@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gesture Control — Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #020617;
+      --grid: #1e293b;
+      --card-bg: #0f172a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #34d399;
+      --accent-violet: #a78bfa;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-orange: #fb923c;
+      --accent-slate: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    header {
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--grid);
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 4px var(--accent-emerald); }
+      50% { opacity: 0.5; box-shadow: 0 0 12px var(--accent-emerald); }
+    }
+    h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.5px; }
+    .subtitle { color: var(--muted); font-size: 13px; }
+    .diagram-card {
+      background: var(--card-bg);
+      border: 1px solid var(--grid);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+    .diagram-card svg {
+      display: block;
+      background: var(--bg);
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--grid);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .card-dot.cyan { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+    .card-dot.emerald { background: var(--accent-emerald); box-shadow: 0 0 8px var(--accent-emerald); }
+    .card-dot.violet { background: var(--accent-violet); box-shadow: 0 0 8px var(--accent-violet); }
+    .card-dot.amber { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+    .card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; }
+    .card li { margin: 6px 0; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      padding-top: 16px;
+      border-top: 1px solid var(--grid);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--grid);
+      border-radius: 10px;
+      margin-bottom: 24px;
+      justify-content: center;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1.5px solid;
+    }
+    .legend-box.frontend { background: rgba(8, 51, 68, 0.4); border-color: var(--accent-cyan); }
+    .legend-box.backend { background: rgba(6, 78, 59, 0.4); border-color: var(--accent-emerald); }
+    .legend-box.database { background: rgba(76, 29, 149, 0.4); border-color: var(--accent-violet); }
+    .legend-box.cloud { background: rgba(120, 53, 15, 0.3); border-color: var(--accent-amber); }
+    .legend-box.external { background: rgba(30, 41, 59, 0.5); border-color: var(--accent-slate); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-row">
+        <div class="pulse-dot"></div>
+        <h1>Gesture Control — Architecture</h1>
+      </div>
+      <p class="subtitle">Real-time hand tracking & gesture recognition for desktop control</p>
+    </header>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-box frontend"></div>Frontend (UI / Preview)</div>
+      <div class="legend-item"><div class="legend-box backend"></div>Backend (Engine / Actions)</div>
+      <div class="legend-item"><div class="legend-box database"></div>Config / State</div>
+      <div class="legend-item"><div class="legend-box cloud"></div>MediaPipe / OS</div>
+      <div class="legend-item"><div class="legend-box external"></div>Hardware / Camera</div>
+    </div>
+
+    <div class="diagram-card">
+      <svg width="100%" height="620" viewBox="0 0 1100 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gesture Control architecture diagram">
+        <defs>
+          <!-- Background grid pattern -->
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+          </pattern>
+          <!-- Arrow marker -->
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8"/>
+          </marker>
+          <marker id="arrowhead-cyan" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#22d3ee"/>
+          </marker>
+          <marker id="arrowhead-emerald" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#34d399"/>
+          </marker>
+          <marker id="arrowhead-rose" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#fb7185"/>
+          </marker>
+          <marker id="arrowhead-amber" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#fbbf24"/>
+          </marker>
+          <!-- Component fills (opaque base + semi-transparent overlay) -->
+          <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.3"/>
+          </filter>
+        </defs>
+
+        <!-- Background grid -->
+        <rect width="1100" height="620" fill="url(#grid)"/>
+
+        <!-- Camera Hardware (External) -->
+        <g id="camera-group">
+          <rect x="20" y="20" width="200" height="80" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="20" y="20" width="200" height="80" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="120" y="55" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">WEBCAM</text>
+          <text x="120" y="75" text-anchor="middle" font-size="9" fill="#94a3b8">Hardware (index 0-4)</text>
+        </g>
+
+        <!-- MediaPipe HandLandmarker (Cloud/ML) -->
+        <g id="mediapipe-group">
+          <rect x="20" y="120" width="200" height="100" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="20" y="120" width="200" height="100" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="120" y="150" text-anchor="middle" font-size="11" fill="#e2e8f0" font-weight="600">MEDIAPIPE</text>
+          <text x="120" y="170" text-anchor="middle" font-size="9" fill="#94a3b8">HandLandmarker</text>
+          <text x="120" y="185" text-anchor="middle" font-size="9" fill="#94a3b8">VIDEO mode</text>
+          <text x="120" y="200" text-anchor="middle" font-size="9" fill="#94a3b8">21 landmarks × 2 hands</text>
+        </g>
+
+        <!-- GestureEngine (Backend) -->
+        <g id="engine-group">
+          <rect x="260" y="20" width="260" height="200" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="260" y="20" width="260" height="200" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="390" y="50" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">GestureEngine</text>
+          <text x="390" y="70" text-anchor="middle" font-size="9" fill="#94a3b8">Background thread</text>
+          
+          <!-- Sub-components -->
+          <g font-size="9" fill="#94a3b8">
+            <text x="280" y="95">├─ HandGate (acceptance)</text>
+            <text x="280" y="110">├─ RoleTracker (dual-hand)</text>
+            <text x="280" y="125">├─ Swipe detector</text>
+            <text x="280" y="140">├─ Tip smoothing (EMA)</text>
+            <text x="280" y="155">├─ Camera reconnect</text>
+            <text x="280" y="170">└─ FrameSnapshot output</text>
+          </g>
+        </g>
+
+        <!-- FrameSnapshot (Database/State) -->
+        <g id="snapshot-group">
+          <rect x="550" y="20" width="240" height="120" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="550" y="20" width="240" height="120" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="670" y="50" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">FrameSnapshot</text>
+          <text x="670" y="70" text-anchor="middle" font-size="9" fill="#94a3b8">Immutable per-frame</text>
+          <g font-size="9" fill="#94a3b8">
+            <text x="570" y="95">• hands: HandObservation[]</text>
+            <text x="570" y="110">• tips: normalized coords</text>
+            <text x="570" y="125">• gesture, fps, timestamps</text>
+          </g>
+        </g>
+
+        <!-- Settings / Config (Database) -->
+        <g id="settings-group">
+          <rect x="550" y="160" width="240" height="100" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="550" y="160" width="240" height="100" rx="6" fill="rgba(76, 29, 149, 0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="670" y="190" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">Settings</text>
+          <g font-size="9" fill="#94a3b8">
+            <text x="570" y="215">• camera_index, dual_hand</text>
+            <text x="570" y="230">• gesture_map, cooldown</text>
+            <text x="570" y="245">• pointing_pose, custom_profile</text>
+          </g>
+        </g>
+
+        <!-- GestureApp / Main Loop (Backend) -->
+        <g id="app-group">
+          <rect x="830" y="20" width="250" height="280" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="830" y="20" width="250" height="280" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="955" y="50" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">GestureApp</text>
+          <text x="955" y="70" text-anchor="middle" font-size="9" fill="#94a3b8">Main thread (Tk + preview)</text>
+          
+          <g font-size="9" fill="#94a3b8">
+            <text x="850" y="95">├─ MouseControl (pinch→cursor)</text>
+            <text x="850" y="110">├─ PointingGate (pose filter)</text>
+            <text x="850" y="125">├─ PairedModes (2-hand)</text>
+            <text x="850" y="140">├─ CustomRecognizer</text>
+            <text x="850" y="155">├─ FocusGuard (target app)</text>
+            <text x="850" y="170">├─ ShortcutExecutor</text>
+            <text x="850" y="185">├─ SystemVolume</text>
+            <text x="850" y="200">├─ Voice listener (bg)</text>
+            <text x="850" y="215">└─ Preview HUD (OpenCV)</text>
+          </g>
+        </g>
+
+        <!-- Actions / OS Integration (Cloud) -->
+        <g id="actions-group">
+          <rect x="20" y="240" width="200" height="140" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="20" y="240" width="200" height="140" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="120" y="270" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">OS ACTIONS</text>
+          <g font-size="9" fill="#94a3b8">
+            <text x="40" y="295">• pyautogui (mouse/keys)</text>
+            <text x="40" y="310">• ctypes (Win32 volume)</text>
+            <text x="40" y="325">• Alt+Tab (window switch)</text>
+            <text x="40" y="340">• Ctrl+Shift shortcuts</text>
+            <text x="40" y="355">• Emergency pause (F12)</text>
+          </g>
+        </g>
+
+        <!-- Custom Gestures / Profiles (Backend) -->
+        <g id="custom-group">
+          <rect x="20" y="400" width="200" height="140" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="20" y="400" width="200" height="140" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5"/>
+          <text x="120" y="430" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">CustomGestures</text>
+          <g font-size="9" fill="#94a3b8">
+            <text x="40" y="455">• PoseSample recording</text>
+            <text x="40" y="470">• Profile JSON (portal)</text>
+            <text x="40" y="485">• Feedback state machine</text>
+            <text x="40" y="500">• Cooldown / re-arm</text>
+          </g>
+        </g>
+
+        <!-- UI / Settings Panel (Frontend) -->
+        <g id="ui-group">
+          <rect x="830" y="320" width="250" height="220" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="830" y="320" width="250" height="220" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="955" y="350" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">UI (Tkinter)</text>
+          <g font-size="9" fill="#94a3b8">
+            <text x="850" y="375">• Control toggle</text>
+            <text x="850" y="390">• Camera selector</text>
+            <text x="850" y="405">• Gesture mapping editor</text>
+            <text x="850" y="420">• Sensitivity sliders</text>
+            <text x="850" y="435">• Custom gesture recorder</text>
+            <text x="850" y="450">• Primary hand picker</text>
+            <text x="850" y="465">• Live preview frame</text>
+            <text x="850" y="480">• Status / FPS / mode</text>
+          </g>
+        </g>
+
+        <!-- Preview HUD (Frontend) -->
+        <g id="preview-group">
+          <rect x="550" y="280" width="260" height="200" rx="6" fill="#0f172a" filter="url(#shadow)"/>
+          <rect x="550" y="280" width="260" height="200" rx="6" fill="rgba(8, 51, 68, 0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+          <text x="680" y="310" text-anchor="middle" font-size="12" fill="#e2e8f0" font-weight="600">Preview HUD</text>
+          <text x="680" y="330" text-anchor="middle" font-size="9" fill="#94a3b8">OpenCV window</text>
+          <g font-size="9" fill="#94a3b8">
+            <text x="570" y="355">• Landmark skeleton</text>
+            <text x="570" y="370">• Role colors (P/S)</text>
+            <text x="570" y="385">• Pinch motion trail</text>
+            <text x="570" y="400">• Mode badge</text>
+            <text x="570" y="415">• SIG / ACT telemetry</text>
+            <text x="570" y="430">• CRT scanlines</text>
+            <text x="570" y="445">• Navi corner brackets</text>
+          </g>
+        </g>
+
+        <!-- Connections (Arrows) - drawn early for z-order -->
+        <!-- Camera → MediaPipe -->
+        <path d="M 120 100 L 120 120" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrowhead)" fill="none" stroke-dasharray="4,4"/>
+        <!-- MediaPipe → Engine -->
+        <path d="M 120 220 L 260 220" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrowhead-amber)" fill="none"/>
+        <!-- Engine → Snapshot -->
+        <path d="M 520 120 L 550 120" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)" fill="none"/>
+        <!-- Snapshot → App -->
+        <path d="M 790 80 L 830 80" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)" fill="none"/>
+        <!-- Settings → Engine -->
+        <path d="M 670 160 L 520 160" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead-violet)" fill="none" stroke-dasharray="4,4"/>
+        <!-- Settings → App -->
+        <path d="M 670 210 L 830 210" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#arrowhead-violet)" fill="none" stroke-dasharray="4,4"/>
+        <!-- App → Actions -->
+        <path d="M 850 280 L 120 280" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arrowhead-rose)" fill="none" stroke-dasharray="4,4"/>
+        <path d="M 850 300 L 120 300" stroke="#fb7185" stroke-width="1.5" marker-end="url(#arrowhead-rose)" fill="none" stroke-dasharray="4,4"/>
+        <!-- App → Custom -->
+        <path d="M 850 260 L 120 400" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowhead-emerald)" fill="none" stroke-dasharray="4,4"/>
+        <!-- App → UI -->
+        <path d="M 955 300 L 955 320" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)" fill="none"/>
+        <!-- App → Preview -->
+        <path d="M 830 180 L 680 280" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)" fill="none"/>
+        <!-- Snapshot → Preview -->
+        <path d="M 670 140 L 680 280" stroke="#22d3ee" stroke-width="1.5" marker-end="url(#arrowhead-cyan)" fill="none" stroke-dasharray="4,4"/>
+
+        <!-- Legend note -->
+        <text x="550" y="500" font-size="8" fill="#64748b">Solid = data flow  Dashed = config/control  Rose = OS side-effects</text>
+
+        <!-- Boundary: Camera/ML layer -->
+        <rect x="10" y="10" width="220" height="420" rx="12" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="20" y="22" font-size="8" fill="#fbbf24" font-weight="600">CAPTURE & ML LAYER</text>
+
+        <!-- Boundary: Core Engine layer -->
+        <rect x="250" y="10" width="560" height="290" rx="12" fill="none" stroke="#34d399" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="260" y="22" font-size="8" fill="#34d399" font-weight="600">CORE ENGINE LAYER</text>
+
+        <!-- Boundary: App / Control layer -->
+        <rect x="820" y="10" width="270" height="530" rx="12" fill="none" stroke="#34d399" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="830" y="22" font-size="8" fill="#34d399" font-weight="600">CONTROL & UI LAYER</text>
+
+        <!-- Boundary: Frontend layer -->
+        <rect x="540" y="270" width="280" height="210" rx="12" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="550" y="282" font-size="8" fill="#22d3ee" font-weight="600">FRONTEND / VISUALIZATION</text>
+      </svg>
+    </div>
+
+    <div class="summary-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot cyan"></div>
+          <h3>Frontend / Visualization</h3>
+        </div>
+        <ul>
+          <li>Tkinter settings panel (live tuning)</li>
+          <li>OpenCV preview window with HUD</li>
+          <li>CRT scanlines, phosphor tint, Navi brackets</li>
+          <li>Landmark skeleton + role colors + pinch trail</li>
+          <li>Mode badge, SIG/ACT telemetry, FPS</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>Backend / Control</h3>
+        </div>
+        <ul>
+          <li>GestureEngine (background thread)</li>
+          <li>GestureApp (main loop + arbitration)</li>
+          <li>MouseControl — pinch → cursor (EMA smoothing)</li>
+          <li>PointingGate — pose-gated cursor</li>
+          <li>PairedModes — 2-hand volume/zoom/tabs</li>
+          <li>CustomRecognizer — user-defined poses</li>
+          <li>FocusGuard + ShortcutExecutor — target app</li>
+          <li>SystemVolume (Win32) + Voice listener</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot violet"></div>
+          <h3>Config / State</h3>
+        </div>
+        <ul>
+          <li>FrameSnapshot — immutable per-frame</li>
+          <li>HandObservation — 21 landmarks × 2 hands</li>
+          <li>Settings (JSON) — camera, maps, thresholds</li>
+          <li>ActionIntent — inert proposals</li>
+          <li>DiagnosticLog (opt-in JSONL)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot amber"></div>
+          <h3>MediaPipe / OS</h3>
+        </div>
+        <ul>
+          <li>HandLandmarker (VIDEO mode, float16)</li>
+          <li>21 landmarks, handedness, tracking IDs</li>
+          <li>pyautogui — mouse/keyboard injection</li>
+          <li>ctypes Win32 — volume, window pos</li>
+          <li>Camera (DirectShow/MSMF) with reconnect</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot amber"></div>
+          <h3>Hardware</h3>
+        </div>
+        <ul>
+          <li>Webcam (index 0-4, 480×480)</li>
+          <li>Windows 10/11 (primary)</li>
+          <li>Linux (secondary, V4L2)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot emerald"></div>
+          <h3>Key Data Flows</h3>
+        </div>
+        <ul>
+          <li>Camera → MediaPipe → Engine → Snapshot</li>
+          <li>Snapshot → App (single lock, same frame)</li>
+          <li>App → MouseControl / Actions (armed only)</li>
+          <li>Settings ↔ Engine / App (live apply)</li>
+          <li>Snapshot + pixels → Preview HUD (same inference)</li>
+        </ul>
+      </div>
+    </div>
+
+    <footer>
+      Gesture Control v1.1.0 — Architecture generated from source • Dark theme per architecture-diagram skill
+    </footer>
+  </div>
+</body>
+</html>
